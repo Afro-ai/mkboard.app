@@ -21,6 +21,7 @@ import {
   TemplateGalleryCard,
   VisualPresetGalleryCard
 } from "./components/SkillGalleryCard";
+import { JobsScreen } from "./components/JobsScreen";
 import { ALL_TEMPLATE_SEEDS, ALL_SKILL_FAMILIES } from "../../ielts-merge";
 import {
   getLocalizedSystemStoryboardSkillId,
@@ -29,6 +30,7 @@ import {
   isSystemStoryboardSkillId
 } from "../../storyboard-presets";
 import {
+  Activity,
   AlertTriangle,
   Archive,
   ArchiveRestore,
@@ -267,7 +269,7 @@ import {
   type StoryboardVideoGenerationMethodFilter
 } from "../../storyboard-generation";
 
-type Screen = "projects" | "workspace" | "assets" | "skills" | "taste" | "templates" | "template-create" | "template-edit" | "trash";
+type Screen = "projects" | "workspace" | "assets" | "skills" | "taste" | "jobs" | "templates" | "template-create" | "template-edit" | "trash";
 type AssetFilter = "all" | "image" | "video" | "audio";
 const STORYBOARD_MEDIA_DRAG_TYPE = "application/x-mkboard-storyboard-media-asset-id";
 // MCP tools that change a project's lifecycle (see main/mcp/host.ts); the window refreshes its project lists after them.
@@ -1695,6 +1697,7 @@ function parseAppRoute(pathname: string): AppRouteState {
   if (normalizedPath === "/" || normalizedPath === "/projects") return DEFAULT_ROUTE_STATE;
   if (normalizedPath === "/trash") return { screen: "trash", projectId: "", tab: "script" };
   if (normalizedPath === "/skills") return { screen: "skills", projectId: "", tab: "script" };
+  if (normalizedPath === "/jobs") return { screen: "jobs", projectId: "", tab: "script" };
   if (normalizedPath === "/taste") return { screen: "skills", projectId: "", tab: "script" };
   if (normalizedPath === "/templates/new") return { screen: "template-create", projectId: "", tab: "script" };
   if (normalizedPath === "/templates") return { screen: "templates", projectId: "", tab: "script" };
@@ -2586,9 +2589,8 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
         }
       } else if (nextRoute.screen === "trash") {
         setDeletedProjects(await window.mkboard.listDeletedProjects());
-      } else if (nextRoute.screen === "projects") {
-        await Promise.all([refreshProjects(), refreshArchivedProjects(), refreshProjectQuotaUsage()]);
       }
+      // "jobs" preloads nothing: the Jobs screen owns its own snapshot and live updates.
     }
 
     void bootstrap();
@@ -5995,6 +5997,10 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
               <Lightbulb aria-hidden="true" />
               <span>{t("nav.skills")}</span>
             </Button>
+            <Button className={cn("rail-item", screen === "jobs" && "active")} variant="ghost" aria-label={t("nav.jobs")} onPress={() => setScreen("jobs")}>
+              <Activity aria-hidden="true" />
+              <span>{t("nav.jobs")}</span>
+            </Button>
           </nav>
         <Button
           className={cn("rail-account onboarding-settings-trigger", selectedCliConnectionState === "connected" && "connected", selectedCliConnectionState !== "connected" && selectedCliConnectionState !== "checking" && "needs-auth")}
@@ -6070,6 +6076,8 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
             onRenameAsset={(assetId, fileName) => void renameProjectAsset(assetId, fileName)}
             onSelectProject={(nextProjectId) => void openAssets(nextProjectId)}
           />
+        ) : screen === "jobs" ? (
+          <JobsScreen t={t} onOpenProject={(nextProjectId) => void openProject(nextProjectId)} />
         ) : screen === "skills" || screen === "taste" ? (
           <SkillsScreen
             error={skillsError}

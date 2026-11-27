@@ -8,6 +8,7 @@ import { ByokStore } from "../src/main/byok-store.ts";
 import { LocalAiMediaService } from "../src/main/local-ai-media.ts";
 import { ElevenLabsService } from "../src/main/elevenlabs.ts";
 import { CompanionServer } from "../src/main/companion-server.ts";
+import { probeSceneGpu, SceneJobsService } from "../src/main/scene-jobs.ts";
 import { getCodexCliStatus, scanLocalCliAgents, startClaudeCodeLogin, startCodexCliLogin, testHyperframesDoctor } from "../src/main/codex-auth.ts";
 import { createMcpToolHandler } from "../src/main/mcp/host.ts";
 import { MKBOARD_MCP_TOOLS } from "../src/main/mcp/tools.ts";
@@ -29,6 +30,10 @@ const store = new MkboardStore(join(dataDir, "mkboard.sqlite"), projectsDir);
 const byokStore = new ByokStore(dataDir);
 const localAiMedia = new LocalAiMediaService(dataDir, byokStore);
 const elevenLabs = new ElevenLabsService(dataDir, byokStore);
+// Same service the desktop app runs: the phone drives the same job store, so control and
+// monitoring stay one thing whichever screen is in front of you.
+const sceneJobs = new SceneJobsService(dataDir, () => store);
+sceneJobs.startWorker();
 
 let activeView = { projectId: null, interfaceLanguage: "zh-CN", agentCliId: "codex" };
 let companion = null;
@@ -54,6 +59,8 @@ const handleMcpTool = createMcpToolHandler({
   },
   downloadsDir: join(homedir(), "Downloads")
 });
+
+sceneJobs.onChange(() => companion?.broadcastEvent("scene-jobs-changed", sceneJobs.list()));
 
 companion = new CompanionServer({
   dataDir,
@@ -104,6 +111,16 @@ companion = new CompanionServer({
       case "getCompanionStatus": return companion.getStatus();
       case "setCompanionMode": return companion.setMode(args[0], args[1]);
       case "rotateCompanionToken": return companion.rotateToken();
+      case "listSceneJobs": return { jobs: sceneJobs.list(), gpu: sceneJobs.cachedGpu() };
+      case "addSceneJob": {
+        sceneJobs.addJob(args[0]?.topic, args[0]?.category);
+        return { jobs: sceneJobs.list(), gpu: null };
+      }
+      case "runSceneJob": {
+        const job = await sceneJobs.runJob(args[0]);
+        return { jobs: sceneJobs.list(), gpu: job.gpu };
+      }
+      case "probeSceneGpu": return sceneJobs.probeGpuNow();
       case "getMcpBridgeStatus": return {
         enabled: true,
         listening: true,

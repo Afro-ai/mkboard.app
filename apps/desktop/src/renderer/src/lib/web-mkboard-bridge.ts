@@ -53,7 +53,8 @@ export async function ensureWebMkboardBridge(): Promise<void> {
       "storyboard-video-generation-event",
       "agent-conversation-title",
       "project-changed-externally",
-      "mcp-open-project"
+      "mcp-open-project",
+      "scene-jobs-changed"
     ]) {
       es.addEventListener(channel, (ev) => {
         try {
@@ -113,6 +114,7 @@ export async function ensureWebMkboardBridge(): Promise<void> {
       if (prop === "onAgentConversationTitle") return (h: (s: never) => void) => subscribe("agent-conversation-title", h);
       if (prop === "onProjectChangedExternally") return (h: (s: never) => void) => subscribe("project-changed-externally", h);
       if (prop === "onMcpOpenProjectRequest") return (h: (s: never) => void) => subscribe("mcp-open-project", h);
+      if (prop === "onSceneJobsChanged") return (h: (s: never) => void) => subscribe("scene-jobs-changed", h);
       if (prop === "openExternal") {
         return async (url: string) => {
           window.open(url, "_blank", "noopener,noreferrer");

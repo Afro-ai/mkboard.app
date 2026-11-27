@@ -1448,6 +1448,54 @@ export type MkboardApi = {
   syncProjectToCloud(projectId: string, options?: { speechVoiceId?: string }): Promise<CloudSyncProjectResult>;
   deleteProjectFromCloud(projectId: string): Promise<{ ok: boolean; error?: string }>;
   onCloudSyncProgress(handler: (event: CloudSyncProgressEvent) => void): () => void;
+  listSceneJobs(): Promise<SceneJobsSnapshot>;
+  addSceneJob(input: { topic: string; category: SceneJobCategory }): Promise<SceneJobsSnapshot>;
+  runSceneJob(jobId: string): Promise<SceneJobsSnapshot>;
+  probeSceneGpu(): Promise<SceneJobGpu | null>;
+  onSceneJobsChanged(handler: (jobs: SceneJob[]) => void): () => void;
+};
+
+// ── Scene jobs: the dashboard's input → generation → progress → error loop ────
+export const SCENE_JOB_CATEGORIES = [
+  "grammar",
+  "listening",
+  "pronunciation",
+  "reading",
+  "speaking",
+  "vocabulary",
+  "writing_task1",
+  "writing_task2"
+] as const;
+
+export type SceneJobCategory = (typeof SCENE_JOB_CATEGORIES)[number];
+export type SceneJobState = "queued" | "running" | "done" | "error";
+export type SceneJobStepName = "plan" | "gpu" | "storyboard" | "validate";
+export type SceneJobStepState = "pending" | "running" | "done" | "skipped" | "error";
+
+export type SceneJobStep = {
+  name: SceneJobStepName;
+  state: SceneJobStepState;
+  detail: string;
+};
+
+export type SceneJobGpu = { host: string; name: string };
+
+export type SceneJob = {
+  id: string;
+  topic: string;
+  category: SceneJobCategory;
+  state: SceneJobState;
+  gpu: SceneJobGpu | null;
+  projectId: string | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  steps: SceneJobStep[];
+};
+
+export type SceneJobsSnapshot = {
+  jobs: SceneJob[];
+  gpu: SceneJobGpu | null;
 };
 
 export const initialScriptRichText = `

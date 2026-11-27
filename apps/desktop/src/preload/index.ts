@@ -34,6 +34,8 @@ import type {
   OnboardingStatePatch,
   ProjectChangedExternallyEvent,
   ProjectExportKind,
+  SceneJob,
+  SceneJobCategory,
   StoryboardColumn,
   StoryboardDeliveryRetryInput,
   StoryboardImageBatchInput,
@@ -222,6 +224,15 @@ const api: MkboardApi = {
     const listener = (_event: Electron.IpcRendererEvent, payload: CloudSyncProgressEvent) => handler(payload);
     ipcRenderer.on("mkboard:cloud-sync-progress", listener);
     return () => ipcRenderer.removeListener("mkboard:cloud-sync-progress", listener);
+  },
+  listSceneJobs: () => ipcRenderer.invoke("mkboard:list-scene-jobs"),
+  addSceneJob: (input: { topic: string; category: SceneJobCategory }) => ipcRenderer.invoke("mkboard:add-scene-job", input),
+  runSceneJob: (jobId: string) => ipcRenderer.invoke("mkboard:run-scene-job", jobId),
+  probeSceneGpu: () => ipcRenderer.invoke("mkboard:probe-scene-gpu"),
+  onSceneJobsChanged: (handler: (jobs: SceneJob[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: SceneJob[]) => handler(payload);
+    ipcRenderer.on("mkboard:scene-jobs-changed", listener);
+    return () => ipcRenderer.removeListener("mkboard:scene-jobs-changed", listener);
   }
 };
 

@@ -20,6 +20,7 @@ import { findCliAgentDefinition } from "./agent-registry";
 import { assertSafeRemoteMediaUrl, ByokStore } from "./byok-store";
 import { CloudSyncService } from "./cloud-sync";
 import { CompanionServer } from "./companion-server";
+import { probeSceneGpu, SceneJobsService } from "./scene-jobs";
 import {
   checkSkillrySkillAccess,
   disconnectSkillryAccount,
@@ -92,6 +93,7 @@ import type {
   CloudSyncSaveInput,
   CompanionAccessMode,
   CreateProjectInput,
+  SceneJobCategory,
   CreateProjectTemplateInput,
   CreateSkillInput,
   CreateTasteInput,
@@ -149,6 +151,7 @@ let cloudSync: CloudSyncService;
 let lastReportedSpeechVoiceId = "";
 let localAiMedia: LocalAiMediaService;
 let companionServer: CompanionServer | null = null;
+let sceneJobs: SceneJobsService | null = null;
 let elevenLabs: ElevenLabsService;
 let desktopUpdater: DesktopUpdater;
 let mcpBridge: DesktopMcpBridge | null = null;
@@ -1615,6 +1618,22 @@ function registerIpc(): void {
     cloudSync.deleteProjectFromCloud(projectId)
   );
   ipcMain.handle("mkboard:get-companion-status", () => companionServer?.getStatus() ?? null);
+  // ── Scene jobs: the dashboard's control loop ──────────────────────────────────
+  ipcMain.handle("mkboard:list-scene-jobs", () => ({
+    jobs: sceneJobs?.list() ?? [],
+    gpu: sceneJobs?.cachedGpu() ?? null
+  }));
+  ipcMain.handle("mkboard:add-scene-job", (_event, input: { topic: string; category: SceneJobCategory }) => {
+    if (!sceneJobs) throw new Error("scene jobs are not available yet");
+    sceneJobs.addJob(input?.topic, input?.category);
+    return { jobs: sceneJobs.list(), gpu: null };
+  });
+  ipcMain.handle("mkboard:run-scene-job", async (_event, jobId: string) => {
+    if (!sceneJobs) throw new Error("scene jobs are not available yet");
+    const job = await sceneJobs.runJob(jobId);
+    return { jobs: sceneJobs.list(), gpu: job.gpu };
+  });
+  ipcMain.handle("mkboard:probe-scene-gpu", () => sceneJobs?.probeGpuNow() ?? probeSceneGpu());
   ipcMain.handle("mkboard:set-companion-mode", (_event, mode: CompanionAccessMode, port?: number) =>
     companionServer?.setMode(mode, port) ?? null
   );
@@ -4287,6 +4306,12 @@ if (singleInstanceLock) {
     });
     // Multi-device companion disabled in desktop client per product simplification
     companionServer = null;
+    // Scene jobs: the app's own control loop (topic -> storyboard) with progress, errors and GPU probing.
+    sceneJobs = new SceneJobsService(dataDir, () => store);
+    sceneJobs.onChange((jobs) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("mkboard:scene-jobs-changed", jobs);
+    });
+    sceneJobs.startWorker();
     registerAssetPreviewProtocol();
     registerIpc();
     createWindow();
