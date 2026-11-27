@@ -83,7 +83,15 @@ const ARCHETYPE_SURFACES: Record<StoryboardArchetypeId, { bg: string; accent: st
   "creator-explainer": { bg: "#F1F5F8", accent: "#0284C7" },
   "product-launch": { bg: "#F2F3F9", accent: "#4F46E5" },
   "cinematic-story": { bg: "#F7F2F3", accent: "#E11D48" },
-  "social-hook": { bg: "#F1F6F3", accent: "#059669" }
+  "social-hook": { bg: "#F1F6F3", accent: "#059669" },
+  "grammar": { bg: "#FAFAFA", accent: "#D0342C" },
+  "listening": { bg: "#17161A", accent: "#D4A437" },
+  "pronunciation": { bg: "#141416", accent: "#C6F04A" },
+  "reading": { bg: "#FBF8F2", accent: "#B4342A" },
+  "speaking": { bg: "#1D1710", accent: "#F0A03C" },
+  "vocabulary": { bg: "#FFFFFF", accent: "#6B4CC9" },
+  "writing_task1": { bg: "#121A2A", accent: "#4E9BFF" },
+  "writing_task2": { bg: "#141D19", accent: "#57B98A" }
 };
 
 /**

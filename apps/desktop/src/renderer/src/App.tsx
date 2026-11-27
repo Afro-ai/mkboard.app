@@ -21,9 +21,8 @@ import {
   TemplateGalleryCard,
   VisualPresetGalleryCard
 } from "./components/SkillGalleryCard";
+import { ALL_TEMPLATE_SEEDS, ALL_SKILL_FAMILIES } from "../../ielts-merge";
 import {
-  SYSTEM_PROJECT_TEMPLATE_SEEDS,
-  SYSTEM_STORYBOARD_SKILL_FAMILIES,
   getLocalizedSystemStoryboardSkillId,
   getSystemStoryboardSkillFamily,
   getSystemTemplateSeed,
@@ -7547,10 +7546,10 @@ function TemplateEditorScreen({
                     <span className="od-blueprint-label">
                       {locale === "en" ? "Quick start:" : "快速套用结构："}
                     </span>
-                    {SYSTEM_PROJECT_TEMPLATE_SEEDS.map((preset) => {
+                    {ALL_TEMPLATE_SEEDS.map((preset) => {
                       const isZh = getStoryboardTemplateLanguage(locale) === "zh";
                       const presetLabel = isZh ? preset.zhName : preset.enName;
-                      const pairedFamily = SYSTEM_STORYBOARD_SKILL_FAMILIES.find((f) => f.familyId === preset.skillFamilyId);
+                      const pairedFamily = ALL_SKILL_FAMILIES.find((f) => f.familyId === preset.skillFamilyId);
                       return (
                         <button
                           key={preset.id}
@@ -9106,7 +9105,7 @@ function SkillsScreen({
                   >
                     <span>{isEn ? "Blank" : "空白"}</span>
                   </button>
-                  {SYSTEM_STORYBOARD_SKILL_FAMILIES.filter((f) => f.familyId !== "default").map((family) => {
+                  {ALL_SKILL_FAMILIES.filter((f) => f.familyId !== "default").map((family) => {
                     const label = isEn ? family.enName : family.zhName;
                     return (
                       <button

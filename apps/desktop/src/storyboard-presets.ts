@@ -1,3 +1,4 @@
+import { IELTS_SKILL_FAMILIES, IELTS_TEMPLATE_SEEDS } from "./ielts-seeds";
 import {
   defaultSystemSkillGradientId,
   defaultSystemSkillIconId,
@@ -15,7 +16,16 @@ export type StoryboardArchetypeId =
   | "creator-explainer"
   | "product-launch"
   | "cinematic-story"
-  | "social-hook";
+  | "social-hook"
+  // ── IELTS channel categories (content-pipeline/strategy/styles/*.json) ──
+  | "grammar"
+  | "listening"
+  | "pronunciation"
+  | "reading"
+  | "speaking"
+  | "vocabulary"
+  | "writing_task1"
+  | "writing_task2";
 
 export type SystemStoryboardSkillSeed = {
   id: string;
@@ -169,7 +179,9 @@ export const SYSTEM_STORYBOARD_SKILL_FAMILIES: readonly SystemStoryboardSkillFam
 const skillFamilyByAnyId = new Map<string, SystemStoryboardSkillFamily>();
 const systemSkillOrderMap = new Map<string, number>();
 
-SYSTEM_STORYBOARD_SKILL_FAMILIES.forEach((family, index) => {
+// Both lists: a template finds its skill family by `skillFamilyId`, and an id it cannot resolve falls back to the first
+// family - which is how our eight cards silently showed the default skill instead of their own.
+[...SYSTEM_STORYBOARD_SKILL_FAMILIES, ...IELTS_SKILL_FAMILIES].forEach((family, index) => {
   skillFamilyByAnyId.set(family.enId, family);
   skillFamilyByAnyId.set(family.zhId, family);
   systemSkillOrderMap.set(family.enId, index);
@@ -204,7 +216,7 @@ export function getSystemStoryboardSkillSortIndex(skillId: string): number {
 
 export function getSystemStoryboardSkillSeeds(): SystemStoryboardSkillSeed[] {
   const seeds: SystemStoryboardSkillSeed[] = [];
-  for (const family of SYSTEM_STORYBOARD_SKILL_FAMILIES) {
+  for (const family of [...SYSTEM_STORYBOARD_SKILL_FAMILIES, ...IELTS_SKILL_FAMILIES]) {
     seeds.push({
       id: family.enId,
       familyId: family.familyId,
@@ -351,7 +363,7 @@ export function buildSystemProjectTemplate(
 ): ProjectTemplate {
   const isZh = getStoryboardTemplateLanguage(interfaceLanguage) === "zh";
   const family =
-    SYSTEM_STORYBOARD_SKILL_FAMILIES.find((item) => item.familyId === seed.skillFamilyId) ??
+    [...SYSTEM_STORYBOARD_SKILL_FAMILIES, ...IELTS_SKILL_FAMILIES].find((item) => item.familyId === seed.skillFamilyId) ??
     SYSTEM_STORYBOARD_SKILL_FAMILIES[0]!;
   const targetSkillId = isZh ? family.zhId : family.enId;
   const fallbackSkillName = isZh ? family.zhName : family.enName;
@@ -374,5 +386,7 @@ export function buildAllSystemProjectTemplates(
   interfaceLanguage?: InterfaceLanguage,
   resolveSkill?: (skillId: string) => { id: string; name: string }
 ): ProjectTemplate[] {
-  return SYSTEM_PROJECT_TEMPLATE_SEEDS.map((seed) => buildSystemProjectTemplate(seed, interfaceLanguage, resolveSkill));
+  return [...SYSTEM_PROJECT_TEMPLATE_SEEDS, ...IELTS_TEMPLATE_SEEDS].map((seed) =>
+    buildSystemProjectTemplate(seed, interfaceLanguage, resolveSkill)
+  );
 }
