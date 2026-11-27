@@ -345,7 +345,9 @@ export const SYSTEM_PROJECT_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
 ] as const;
 
 const systemTemplateSeedMap = new Map<string, SystemTemplateSeed>(
-  SYSTEM_PROJECT_TEMPLATE_SEEDS.map((seed) => [seed.id, seed])
+  // Both lists: a project created from an IELTS template must resolve at runtime to the seed
+  // (which carries the canvas scene columns), never to a stale copy in the store.
+  [...SYSTEM_PROJECT_TEMPLATE_SEEDS, ...IELTS_TEMPLATE_SEEDS].map((seed) => [seed.id, seed])
 );
 
 export function isSystemTemplateId(templateId: string): boolean {

@@ -1,0 +1,65 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "ted-talks-scene-v1",
+ "title": "Canvas scene — one beat of a lesson, as data",
+ "_doc": "A scene describes the ILLUSTRATION for one beat. It never contains the spoken words: the lyric engine draws every word, because hand-drawn text (PIL) is what looked sloppy. Informed by the shot model in mkboard.app (Apache-2.0): a shot owns its own duration, content, media and note instead of being glued to a cue.",
+ "type": "object",
+ "required": ["scene_version", "id", "category", "style", "duration", "illustration"],
+ "properties": {
+  "scene_version": {"const": 1},
+  "id": {"type": "string", "pattern": "^[a-z0-9-]{2,32}$"},
+
+  "category": {"enum": ["reading", "listening", "writing_task1", "writing_task2", "speaking", "vocabulary", "grammar", "pronunciation"]},
+  "style": {"type": "string", "description": "which strategy/styles/<name>.json supplies palette, fonts and motion pace"},
+
+  "duration": {"type": "number", "minimum": 0.8, "maximum": 12, "description": "seconds this scene owns; the gate caps a single scene at 12"},
+  "beat": {
+   "type": "object",
+   "description": "where this scene sits in the voice. Either planned timings or a named beat from the script.",
+   "properties": {
+    "start": {"type": "number"},
+    "end": {"type": "number"},
+    "line_index": {"type": "integer", "minimum": 0},
+    "role": {"enum": ["hook", "claim", "example", "rule", "refrain"]}
+   }
+  },
+
+  "illustration": {
+   "type": "object",
+   "required": ["kind", "region"],
+   "properties": {
+    "kind": {"enum": ["tiles", "slots", "steps", "waveform", "bars", "ring", "strike", "reveal"]},
+    "region": {
+     "enum": ["top", "lower"],
+     "description": "The lyric engine owns the middle band (y ~560-760). 'middle' is deliberately not allowed: a scene placed there collides with the words, which is what broke the first two composites."
+    },
+    "params": {"type": "object", "description": "kind-specific; see examples. Values are CONTENT (letters, numbers, labels), never style."},
+    "motion": {
+     "type": "object",
+     "properties": {
+      "in": {"enum": ["rise", "scale", "draw", "fade", "none"], "default": "rise"},
+      "stagger": {"type": "number", "minimum": 0, "maximum": 0.6, "default": 0.15, "description": "seconds between siblings"},
+      "ease": {"enum": ["out", "inout", "in"], "default": "out"},
+      "hold": {"type": "number", "minimum": 0, "description": "seconds after the last element lands before the next scene"}
+     }
+    }
+   }
+  },
+
+  "lyrics": {
+   "type": "object",
+   "description": "The text layer is ALWAYS the engine. A scene may only say which block of lyrics it wants.",
+   "properties": {"source": {"const": "plan"}, "block": {"enum": ["plain", "none"], "default": "plain"}},
+   "additionalProperties": false
+  },
+  "audio": {"type": "object", "properties": {"source": {"enum": ["plan", "none"], "default": "plan"}, "bed": {"type": "boolean", "default": true}}},
+
+  "note": {"type": "string", "maxLength": 160, "description": "why this scene earns its screen time — for the human reviewing the storyboard"},
+  "generation": {
+   "type": "object",
+   "description": "how the scene came to exist; mirrors the shot 'generationMethod' field, useful when agents propose scenes",
+   "properties": {"by": {"enum": ["template", "agent", "hand"]}, "model": {"type": "string"}, "approved_at": {"type": "string"}}
+  }
+ },
+ "additionalProperties": false
+}

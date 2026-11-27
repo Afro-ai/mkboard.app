@@ -3,7 +3,28 @@
 // palette and non-negotiables) and a project template that points at it. The look is DATA, so a category never needs a
 // code branch — the same split we use in content-pipeline.
 import type { SystemStoryboardSkillFamily, SystemTemplateSeed } from "./storyboard-presets";
-import { getDefaultStoryboardColumns } from "./shared";
+import { getDefaultStoryboardColumns, getStoryboardTemplateLanguage, type StoryboardColumn } from "./shared";
+import { SCENE_COLUMN_IDS, SCENE_COLUMN_LABELS } from "./scene-schema";
+
+// The canvas language of a scene, visible on the shot card: illustration kind and region, the
+// motion, where the scene sits in the voice, and how it was generated. Ids pair with
+// SCENE_COLUMN_IDS in scene-schema.ts, so sceneToRow fills exactly these columns.
+export function buildIeltsSceneColumns(interfaceLanguage?: Parameters<typeof getStoryboardTemplateLanguage>[0]): StoryboardColumn[] {
+  const isZh = getStoryboardTemplateLanguage(interfaceLanguage) === "zh";
+  const base = getDefaultStoryboardColumns(interfaceLanguage).map((col) => (col.id === "duration" ? { ...col, visible: true } : col));
+  const sceneCols: StoryboardColumn[] = (
+    Object.keys(SCENE_COLUMN_IDS) as (keyof typeof SCENE_COLUMN_IDS)[]
+  ).map((key) => ({
+    id: SCENE_COLUMN_IDS[key],
+    label: isZh ? SCENE_COLUMN_LABELS[key].zh : SCENE_COLUMN_LABELS[key].en,
+    type: "text" as const,
+    visible: true,
+    custom: true
+  }));
+  const insertAt = base.findIndex((col) => col.id === "content") + 1;
+  base.splice(insertAt > 0 ? insertAt : base.length, 0, ...sceneCols);
+  return base;
+}
 
 export const IELTS_SKILL_FAMILIES: readonly SystemStoryboardSkillFamily[] = [
   {
@@ -565,7 +586,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Grammar",
     enDescription: "a sentence being edited: white page, black rule, red corrections",
     zhDescription: "a sentence being edited: white page, black rule, red corrections",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-listening",
     archetype: "listening",
@@ -575,7 +596,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Listening",
     enDescription: "a recording you cannot rewind: dark stage, the correction in gold",
     zhDescription: "a recording you cannot rewind: dark stage, the correction in gold",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-pronunciation",
     archetype: "pronunciation",
@@ -585,7 +606,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Pronunciation",
     enDescription: "two sounds: near-black, acid-lime accent, waveform motion",
     zhDescription: "two sounds: near-black, acid-lime accent, waveform motion",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-reading",
     archetype: "reading",
@@ -595,7 +616,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Reading",
     enDescription: "a page you read: warm paper, red pen, passages lit word by word",
     zhDescription: "a page you read: warm paper, red pen, passages lit word by word",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-speaking",
     archetype: "speaking",
@@ -605,7 +626,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Speaking",
     enDescription: "time pressure: amber, a clock, motion with energy",
     zhDescription: "time pressure: amber, a clock, motion with energy",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-vocabulary",
     archetype: "vocabulary",
@@ -615,7 +636,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Vocabulary",
     enDescription: "two words competing: light cards, violet accent, one struck in red",
     zhDescription: "two words competing: light cards, violet accent, one struck in red",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-writing_task1",
     archetype: "writing_task1",
@@ -625,7 +646,7 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Writing · Task 1",
     enDescription: "data first: cool slate so blue series read as information",
     zhDescription: "data first: cool slate so blue series read as information",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   },  {
     id: "template-ielts-writing_task2",
     archetype: "writing_task2",
@@ -635,6 +656,6 @@ export const IELTS_TEMPLATE_SEEDS: readonly SystemTemplateSeed[] = [
     zhName: "IELTS Writing · Task 2",
     enDescription: "an argument with bones: calm green, structure not spectacle",
     zhDescription: "an argument with bones: calm green, structure not spectacle",
-    buildColumns: getDefaultStoryboardColumns
+    buildColumns: buildIeltsSceneColumns
   }
 ];
