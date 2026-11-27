@@ -27,6 +27,7 @@
     "test:dreamina-agent": "node --experimental-strip-types --import ./scripts/register-ts-extension-loader.mjs --test scripts/dreamina-agent-smoke-test.mjs",
     "test:project-export": "node --experimental-strip-types --import ./scripts/register-ts-extension-loader.mjs --test scripts/project-export-smoke-test.mjs",
     "test:scene-schema": "node --experimental-strip-types --import ./scripts/register-ts-transpile-loader.mjs --test scripts/scene-schema-test.mjs",
+    "test:scene-jobs": "node --experimental-strip-types --import ./scripts/register-ts-transpile-loader.mjs --test scripts/scene-jobs-test.mjs",
     "test:desktop-updater": "node --test scripts/desktop-updater-contract.test.mjs",
     "test:templates": "node scripts/run-template-management-test.mjs",
     "test:elevenlabs-speech": "node --experimental-strip-types --import ./scripts/register-ts-extension-loader.mjs --test scripts/elevenlabs-speech-smoke-test.mjs",

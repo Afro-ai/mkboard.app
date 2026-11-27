@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0a09">
+<title>Ted's Desk · Scene jobs</title>
+<style>
+:root{--bg:#0b0a09;--panel:#14120f;--line:#2a2620;--text:#f3efe6;--dim:#9a9285;--gold:#d4af37;--red:#e5594f;--green:#6fcf97;--blue:#8ab4ff;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:14px;letter-spacing:.16em;text-transform:uppercase;margin:0;color:var(--gold);white-space:nowrap}
+header .sp{flex:1}.gpu{font-size:12px;color:var(--dim);letter-spacing:.04em}.gpu.on{color:var(--green)}.gpu.err{color:var(--red)}
+main{max-width:860px;margin:0 auto;padding:20px 14px 60px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:16px}
+input[type=text]{width:100%;background:#050403;border:1px solid var(--line);border-radius:10px;padding:13px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:7px 14px;background:#1b1813;font-size:14px;cursor:pointer}
+.chip.on{background:var(--gold);color:#16120a;border-color:var(--gold);font-weight:600}
+.btn{border:1px solid var(--line);background:#1b1813;border-radius:10px;padding:11px 16px;cursor:pointer;width:100%}
+.btn.gold{background:var(--gold);color:#16120a;border-color:var(--gold);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.job{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.job .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.job b{font-size:17px}
+.pill{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.pill.queued{color:var(--gold);border-color:#5a4a1c}.pill.running{color:var(--blue);border-color:#2c4670}
+.pill.done{color:var(--green);border-color:#2e5a40}.pill.error{color:var(--red);border-color:#5a2a26}
+.small{color:var(--dim);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px}
+@media(max-width:560px){.steps{grid-template-columns:1fr 1fr}}
+.step{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.step .dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--dim);margin-right:6px;vertical-align:1px}
+.step.done .dot{background:var(--green)}.step.running .dot{background:var(--blue)}
+.step.error .dot{background:var(--red)}.step.skipped .dot{background:#7a6f3c}
+.step small{display:block;color:var(--dim);font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.gpu-badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--dim);margin-top:6px}
+.gpu-badge.on{color:var(--green);border-color:#2e5a40}.gpu-badge.off{color:#c9a227;border-color:#5a4a1c}
+.error{margin-top:10px;background:#1a0f0e;border:1px solid #5a2a26;border-radius:10px;padding:10px 12px;color:#f0b4ae;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.meta a{color:var(--gold);font-size:13px;text-decoration:none}
+.empty{color:var(--dim);text-align:center;padding:40px 0}
+</style></head><body>
+<header><h1>Scene jobs</h1><span class="sp"></span><span class="gpu" id="gpu">GPU: …</span></header>
+<main>
+<form id="f">
+  <input type="text" id="topic" placeholder="Topic, e.g. Speaking: fluency over vocabulary" autocomplete="off">
+  <div class="chips" id="chips"></div>
+  <button class="btn gold" id="go" type="submit">Start generation</button>
+</form>
+<div id="jobs"></div>
+</main>
+<script>
+const CATS=["grammar","listening","pronunciation","reading","speaking","vocabulary","writing_task1","writing_task2"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cat=localStorage.getItem("cat")||"listening";
+const chips=document.getElementById("chips");
+chips.innerHTML=CATS.map(c=>`<button type="button" class="chip ${c===cat?"on":""}" data-c="${c}">${c.replace("_"," · ")}</button>`).join("");
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.c;localStorage.setItem("cat",cat);
+  [...chips.children].forEach(x=>x.classList.toggle("on",x.dataset.c===cat));});
+
+document.getElementById("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const topic=document.getElementById("topic").value.trim();
+  if(!topic)return;
+  const go=document.getElementById("go");go.disabled=true;
+  await fetch("/api/jobs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({topic,category:cat})});
+  document.getElementById("topic").value="";go.disabled=false;refresh();
+});
+
+function stepDot(s){return `<div class="step ${s.state}"><span class="dot"></span>${esc(s.name)}<small>${esc(s.detail||s.state)}</small></div>`}
+function render(data){
+  document.getElementById("gpu").className="gpu "+(data.gpu?"on":"err");
+  document.getElementById("gpu").textContent="GPU: "+(data.gpu?data.gpu:"none reachable");
+  const el=document.getElementById("jobs");
+  el.innerHTML=data.jobs.length?data.jobs.map(j=>`
+  <div class="job">
+    <div class="top"><b>${esc(j.topic)}</b><span class="pill ${j.state}">${j.state}</span><span class="small">${esc(j.category)}</span></div>
+    <div class="steps">${j.steps.map(stepDot).join("")}</div>
+    ${j.gpu?`<span class="gpu-badge ${j.gpu.startsWith("none")?"off":"on"}">GPU · ${esc(j.gpu)}</span>`:""}
+    ${j.error?`<div class="error">⚠ ${esc(j.error)}</div>`:""}
+    <div class="meta">${j.projectId?`<a href="/api/project/${esc(j.projectId)}" target="_blank">storyboard rows ↗</a>`:""}
+      <span class="small">${esc(j.createdAt.slice(11,16))}</span></div>
+  </div>`).join(""):'<div class="empty">No jobs yet. Pick a category, type a topic, press start.</div>';
+}
+async function refresh(){try{const r=await fetch("/api/jobs");render(await r.json());}catch(e){document.getElementById("gpu").className="gpu err";document.getElementById("gpu").textContent="GPU: dashboard offline";}}
+refresh();setInterval(refresh,2000);
+</script></body></html>
