@@ -35,7 +35,7 @@ const elevenLabs = new ElevenLabsService(dataDir, byokStore);
 const sceneJobs = new SceneJobsService(dataDir, () => store);
 sceneJobs.startWorker();
 
-let activeView = { projectId: null, interfaceLanguage: "zh-CN", agentCliId: "codex" };
+let activeView = { projectId: null, interfaceLanguage: "en", agentCliId: "codex" };
 let companion = null;
 
 const handleMcpTool = createMcpToolHandler({

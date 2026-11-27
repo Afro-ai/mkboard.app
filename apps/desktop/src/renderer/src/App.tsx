@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -694,6 +694,22 @@ const settingsSections: Array<{ id: SettingsSectionId; labelKey: I18nKey; icon: 
 ];
 
 const LANGUAGE_STORAGE_KEY = "mkboard.interfaceLanguage";
+// Set the first time Ted picks a language himself. Without it we cannot tell a deliberate
+// choice from the old zh-CN default, so the app starts in English and only an explicit pick
+// is remembered. (The channel's work is English-first; Mandarin stays one tap away.)
+const LANGUAGE_CHOSEN_KEY = "mkboard.interfaceLanguage.chosen";
+const DEFAULT_INTERFACE_LANGUAGE: InterfaceLanguage = "en";
+
+function readInterfaceLanguage(): InterfaceLanguage {
+  if (typeof window === "undefined") return DEFAULT_INTERFACE_LANGUAGE;
+  try {
+    const chosen = window.localStorage.getItem(LANGUAGE_CHOSEN_KEY) === "1";
+    if (!chosen) return DEFAULT_INTERFACE_LANGUAGE;
+  } catch {
+    return DEFAULT_INTERFACE_LANGUAGE;
+  }
+  return readStoredOption(LANGUAGE_STORAGE_KEY, DEFAULT_INTERFACE_LANGUAGE, languageValues);
+}
 const APPEARANCE_STORAGE_KEY = "mkboard.appearanceMode";
 const SELECTED_CLI_STORAGE_KEY = "mkboard.selectedAgentCli";
 const HYPERFRAMES_VIDEO_RESOLUTION_STORAGE_KEY = "mkboard.hyperframesVideoResolution";
@@ -1745,6 +1761,10 @@ function getTasteRoute() {
   return "/taste";
 }
 
+function getJobsRoute() {
+  return "/jobs";
+}
+
 function getTemplatesRoute() {
   return "/templates";
 }
@@ -2239,7 +2259,18 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
   const [desktopVersionCheck, setDesktopVersionCheck] = useState<DesktopVersionCheckResult | null>(null);
   const [desktopVersionCheckBusy, setDesktopVersionCheckBusy] = useState(false);
   const [desktopVersionCheckError, setDesktopVersionCheckError] = useState("");
-  const [interfaceLanguage, setInterfaceLanguage] = useState<InterfaceLanguage>(() => readStoredOption(LANGUAGE_STORAGE_KEY, "zh-CN", languageValues));
+  const [interfaceLanguage, setInterfaceLanguage] = useState<InterfaceLanguage>(readInterfaceLanguage);
+
+  // Only a deliberate pick is remembered; everything else keeps following the English default.
+  const chooseInterfaceLanguage = useCallback((next: InterfaceLanguage) => {
+    setInterfaceLanguage(next);
+    try {
+      window.localStorage.setItem(LANGUAGE_CHOSEN_KEY, "1");
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    } catch {
+      // local storage may be unavailable; the in-memory choice still applies for this session
+    }
+  }, []);
   const [projectNameInput, setProjectNameInput] = useState("");
   const [projectIconInput, setProjectIconInput] = useState("");
   const [projectImageRatioInput, setProjectImageRatioInput] = useState<ImageRatio>("16:9");
@@ -3095,6 +3126,10 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
       } else if (route.screen === "trash") {
         setDeletedProjects(await window.mkboard.listDeletedProjects());
         setScreen("trash");
+      } else if (route.screen === "jobs") {
+        // Boots straight into the generation queue: a phone link to /jobs must land there,
+        // not fall through to the project list.
+        setScreen("jobs");
       } else if (route.screen === "skills") {
         setScreen("skills");
         await Promise.allSettled([refreshSkills(), refreshTastes()]);
@@ -3727,6 +3762,8 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
             ? getSkillsRoute()
           : nextRoute.screen === "taste"
             ? getTasteRoute()
+          : nextRoute.screen === "jobs"
+            ? getJobsRoute()
           : nextRoute.screen === "template-create"
             ? getTemplateCreateRoute()
           : nextRoute.screen === "template-edit"
@@ -5997,7 +6034,7 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
               <Lightbulb aria-hidden="true" />
               <span>{t("nav.skills")}</span>
             </Button>
-            <Button className={cn("rail-item", screen === "jobs" && "active")} variant="ghost" aria-label={t("nav.jobs")} onPress={() => setScreen("jobs")}>
+            <Button className={cn("rail-item", screen === "jobs" && "active")} variant="ghost" aria-label={t("nav.jobs")} onPress={() => applyRoute({ screen: "jobs", projectId: "", tab })}>
               <Activity aria-hidden="true" />
               <span>{t("nav.jobs")}</span>
             </Button>
@@ -6381,7 +6418,7 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
           onRefreshSelectedCliStatus={() => void testSelectedCliStatus()}
           onRefreshLocalCliAgents={() => void refreshLocalCliAgents()}
           onSelectCli={selectCliAndEnsureEnabled}
-          onInterfaceLanguageChange={setInterfaceLanguage}
+          onInterfaceLanguageChange={chooseInterfaceLanguage}
           onAppearanceModeChange={setAppearanceMode}
           onHyperframesVideoResolutionChange={setHyperframesVideoResolution}
           onSeedanceVideoResolutionChange={setSeedanceVideoResolution}
